@@ -1,36 +1,47 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# Project Tracker
 
-## Getting Started
+Track projects, tasks and due dates with a small team. One Next.js 16 app: pages
+and API together, with MongoDB for storage.
 
-First, run the development server:
+- `app/`: pages, plus the API under `app/api/`
+- `components/`, `lib/`: UI and browser code
+- `lib/server/`: database, sessions and API logic (never import this from the UI)
+- `scripts/seed.mjs`: creates the first account
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## Setup
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+1. `npm install`
+2. `cp .env.example .env.local`, then set `MONGODB_URI`, `JWT_SECRET` (for
+   example from `openssl rand -hex 32`), `SUPERADMIN_EMAIL` and
+   `SUPERADMIN_PASSWORD`
+3. `npm run seed`
+4. `npm run dev`, then open http://localhost:3000
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+## Login
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Login is off by default: **anyone who can open the app can view, change and
+delete everything.** Everyone acts as one built-in superadmin, created on first
+use, so step 3 can be skipped. To turn login on, set
+`NEXT_PUBLIC_LOGIN_ENABLED=true` and a `JWT_SECRET`, then restart or rebuild.
+People added while login was off need a password set on the Users page first.
 
-## Learn More
+## Roles (login on)
 
-To learn more about Next.js, take a look at the following resources:
+| | Admin | Superadmin |
+| --- | --- | --- |
+| Create projects | Yes | Yes |
+| See projects | Owned or joined | All |
+| Edit or delete projects | Owned | All |
+| Manage tasks | In visible projects | All |
+| Manage users | No | Yes |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Deploy
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Deploy the repository root as a Next.js app, or run `npm run build` and
+`npm start`. Set `MONGODB_URI`, plus `JWT_SECRET` if login is on, in the host's environment;
+`MONGODB_DB`, `JWT_EXPIRES_IN`, `COOKIE_NAME` and `NEXT_PUBLIC_APP_NAME` are
+optional. In production, login requires HTTPS and the placeholder `JWT_SECRET` is
+rejected. With MongoDB Atlas, allow the host's addresses under Network Access.
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+When self-hosting, put a reverse proxy in front: login rate limiting relies on
+the `X-Forwarded-For` header it sets.
