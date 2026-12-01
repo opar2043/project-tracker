@@ -8,12 +8,12 @@ import { ADMIN_ROLE } from "@/lib/domain";
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-    const [state, setState] = useState({ user: null, loading: true, migrationPending: false });
+    const [state, setState] = useState({ user: null, loading: true });
 
     useEffect(() => {
         api.get("/auth/me")
-            .then(({ data }) => setState({ user: data.user, loading: false, migrationPending: data.migrationPending }))
-            .catch(() => setState({ user: null, loading: false, migrationPending: false }));
+            .then(({ data }) => setState({ user: data.user, loading: false }))
+            .catch(() => setState({ user: null, loading: false }));
     }, []);
 
     const setUser = useCallback((user) => setState((s) => ({ ...s, user })), []);
