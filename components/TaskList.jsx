@@ -24,22 +24,22 @@ export default function TaskList({ tasks, onChanged }) {
     }
 
     return (
-        <ul className="divide-y divide-zinc-100 overflow-hidden rounded-xl border border-zinc-200 bg-white">
+        <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
             {tasks.map((task) => {
                 const done = task.status === "done";
                 const overdue = !done && task.dueDate && task.dueDate < today();
                 return (
                     <li key={task.id} className="flex items-center gap-3 px-4 py-3">
-                        <input type="checkbox" className="size-4 shrink-0 accent-indigo-600" checked={done} disabled={busyId === task.id} onChange={() => toggle(task)} aria-label={`Mark "${task.title}" as ${done ? "not done" : "done"}`} />
+                        <input type="checkbox" className="size-4 shrink-0 accent-(--chart-line)" checked={done} disabled={busyId === task.id} onChange={() => toggle(task)} aria-label={`Mark "${task.title}" as ${done ? "not done" : "done"}`} />
                         <div className="min-w-0 flex-1">
-                            <p className={`truncate text-sm ${done ? "text-zinc-400 line-through" : "text-zinc-900"}`}>{task.title}</p>
-                            <p className="truncate text-xs text-zinc-500">
-                                <Link href={`/projects/${task.projectId}`} className="hover:text-indigo-700 hover:underline">{task.projectName}</Link>
+                            <p className={`truncate text-sm ${done ? "text-muted-foreground line-through" : "text-foreground"}`}>{task.title}</p>
+                            <p className="truncate text-xs text-muted-foreground">
+                                <Link href={`/projects/${task.projectId}`} className="hover:text-info-text hover:underline">{task.projectName}</Link>
                                 {task.assignee && ` · ${task.assignee.name}`}
                             </p>
                         </div>
-                        {task.dueDate && <span className={`shrink-0 text-xs ${overdue ? "font-medium text-red-700" : "text-zinc-500"}`}>{formatDate(task.dueDate)}</span>}
-                        <Badge className={`max-sm:hidden ${PRIORITY[task.priority].className}`}>{PRIORITY[task.priority].label}</Badge>
+                        {task.dueDate && <span className={`shrink-0 text-xs ${overdue ? "font-medium text-danger-text" : "text-muted-foreground"}`}>{formatDate(task.dueDate)}</span>}
+                        <Badge tone={PRIORITY[task.priority].tone} className="max-sm:hidden">{PRIORITY[task.priority].label}</Badge>
                     </li>
                 );
             })}

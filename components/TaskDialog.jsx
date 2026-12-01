@@ -36,7 +36,7 @@ export default function TaskDialog({ open, onOpenChange, project, task, onSaved,
             submitLabel={task ? "Save changes" : "Add task"}
             initial={initial}
             onSubmit={save}
-            extra={task && <Button variant="ghost" className="text-red-700 sm:mr-auto" onClick={() => onDelete(task)}>Delete</Button>}
+            extra={task && <Button variant="ghost" className="text-danger-text sm:mr-auto" onClick={() => onDelete(task)}>Delete</Button>}
         >
             {({ values, set }) => (
                 <>

@@ -21,18 +21,18 @@ function MemberPicker({ ownerId, value, onChange }) {
         return () => { cancelled = true; };
     }, []);
 
-    if (failed) return <p className="text-sm text-red-700">Could not load people.</p>;
-    if (!users) return <p className="text-sm text-zinc-500">Loading people…</p>;
+    if (failed) return <p className="text-sm text-danger-text">Could not load people.</p>;
+    if (!users) return <p className="text-sm text-muted-foreground">Loading people…</p>;
     const others = users.filter((u) => u.id !== ownerId);
-    if (!others.length) return <p className="text-sm text-zinc-500">No one else to add yet.</p>;
+    if (!others.length) return <p className="text-sm text-muted-foreground">No one else to add yet.</p>;
 
     return (
         <div className="max-h-36 space-y-1 overflow-y-auto rounded-lg border border-input p-2">
             {others.map((u) => (
-                <label key={u.id} className="flex items-center gap-2 rounded px-1 py-0.5 text-sm hover:bg-zinc-50">
+                <label key={u.id} className="flex items-center gap-2 rounded px-1 py-0.5 text-sm hover:bg-accent">
                     <input
                         type="checkbox"
-                        className="accent-indigo-600"
+                        className="accent-(--chart-line)"
                         checked={value.includes(u.id)}
                         onChange={(e) => onChange(e.target.checked ? [...value, u.id] : value.filter((id) => id !== u.id))}
                     />

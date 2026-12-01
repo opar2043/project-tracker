@@ -1,0 +1,23 @@
+import { cn } from "@/lib/utils";
+
+// columns: [{ key, header, cell?: (row) => node, className?, srHeader? }]
+export default function DataTable({ columns, rows, rowKey = (row) => row.id, label, maxHeight }) {
+    return (
+        <div className="overflow-auto rounded-xl border border-border bg-surface" style={maxHeight ? { maxHeight } : undefined}>
+            <table className="w-full text-left text-sm" aria-label={label}>
+                <thead className="sticky top-0 z-10 bg-surface text-xs text-muted-foreground">
+                    <tr className="border-b border-border">
+                        {columns.map((c) => <th key={c.key} scope="col" className={cn("px-5 py-3 font-medium whitespace-nowrap", c.className)}>{c.srHeader ? <span className="sr-only">{c.header}</span> : c.header}</th>)}
+                    </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                    {rows.map((row) => (
+                        <tr key={rowKey(row)} className="transition-colors duration-150 hover:bg-muted/50">
+                            {columns.map((c) => <td key={c.key} className={cn("px-5 py-3 text-foreground", c.className)}>{c.cell ? c.cell(row) : row[c.key]}</td>)}
+                        </tr>
+                    ))}
+                </tbody>
+            </table>
+        </div>
+    );
+}

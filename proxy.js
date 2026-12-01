@@ -11,13 +11,8 @@ export function proxy(request) {
       : NextResponse.next();
   }
   const hasAuth = Boolean(request.cookies.get(COOKIE_NAME)?.value);
-  const protectedRoute =
-    pathname.startsWith("/dashboard") ||
-    pathname.startsWith("/projects") ||
-    pathname.startsWith("/today") ||
-    pathname.startsWith("/users");
-
-  if (!hasAuth && protectedRoute) {
+  // Every page except /login needs a session.
+  if (!hasAuth && pathname !== "/login") {
     return NextResponse.redirect(new URL("/login", request.url));
   }
   if (hasAuth && pathname === "/login") {
@@ -26,12 +21,7 @@ export function proxy(request) {
   return NextResponse.next();
 }
 
+// Skips the API (which checks sessions itself), Next internals and files.
 export const config = {
-  matcher: [
-    "/dashboard/:path*",
-    "/projects/:path*",
-    "/today/:path*",
-    "/users/:path*",
-    "/login",
-  ],
+  matcher: ["/((?!api/|_next/|.*\\.).*)"],
 };

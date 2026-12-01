@@ -1,15 +1,16 @@
 import { cn } from "@/lib/utils";
 
 const variants = {
-  default: "bg-indigo-600 text-white hover:bg-indigo-700",
-  outline: "border border-zinc-200 bg-white text-zinc-900 hover:bg-zinc-50",
-  ghost: "bg-transparent text-zinc-700 hover:bg-zinc-100",
-  destructive: "bg-red-600 text-white hover:bg-red-700",
+  default: "bg-primary text-primary-foreground hover:bg-primary/90",
+  outline: "border border-input bg-surface text-foreground hover:bg-accent",
+  ghost: "bg-transparent text-foreground hover:bg-accent",
+  destructive: "bg-(--danger-solid) text-white hover:bg-(--danger-solid)/90",
 };
 
 const sizes = {
   default: "h-9 px-4",
   sm: "h-8 px-3",
+  lg: "h-11 px-5",
   icon: "size-9 p-0",
   "icon-sm": "size-8 p-0",
 };
@@ -25,7 +26,7 @@ export function Button({
     <button
       type={type}
       className={cn(
-        "inline-flex items-center justify-center gap-2 rounded-lg text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
+        "inline-flex shrink-0 items-center justify-center gap-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors duration-150 disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0",
         variants[variant],
         sizes[size],
         className

@@ -1,14 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { FiPlus } from "react-icons/fi";
+import { LuPlus } from "react-icons/lu";
 import { toast } from "sonner";
-import AppShell from "@/components/AppShell";
 import { useAuth } from "@/components/AuthProvider";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import Field from "@/components/Field";
 import FormDialog from "@/components/FormDialog";
-import { EmptyState, ErrorState, LoadingState } from "@/components/states";
+import { EmptyState, ErrorState, ListSkeleton } from "@/components/shared/states";
+import { UserAvatar } from "@/components/shared/Avatars";
+import DataTable from "@/components/shared/DataTable";
+import PageHeader from "@/components/shared/PageHeader";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -73,33 +75,31 @@ function UsersTable() {
     const [dialog, setDialog] = useState({ open: false, user: null });
     const [removal, setRemoval] = useState({ open: false, user: null });
 
-    if (loading) return <LoadingState />;
+    if (loading) return <ListSkeleton />;
     if (error) return <ErrorState message={error} onRetry={reload} />;
     return (
         <>
-            <div className="mb-4 flex justify-end"><Button size="sm" onClick={() => setDialog({ open: true, user: null })}><FiPlus />Add user</Button></div>
-            <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white">
-                <table className="w-full text-left text-sm">
-                    <thead className="border-b border-zinc-200 text-xs text-zinc-500">
-                        <tr>{["Name", "Email", ...(LOGIN_ENABLED ? ["Role"] : []), "Status"].map((h) => <th key={h} scope="col" className="px-4 py-3 font-medium">{h}</th>)}<th scope="col" className="px-4 py-3"><span className="sr-only">Actions</span></th></tr>
-                    </thead>
-                    <tbody className="divide-y divide-zinc-100">
-                        {data.users.map((u) => (
-                            <tr key={u.id}>
-                                <td className="px-4 py-3 font-medium text-zinc-900">{u.name}{u.id === me.id && <span className="font-normal text-zinc-500"> {LOGIN_ENABLED ? "(you)" : "(default)"}</span>}</td>
-                                <td className="px-4 py-3 text-zinc-600">{u.email}</td>
-                                {LOGIN_ENABLED && <td className="px-4 py-3 text-zinc-600 capitalize">{u.role}</td>}
-                                <td className="px-4 py-3"><Badge className={u.isActive ? "bg-emerald-50 text-emerald-700" : "bg-zinc-100 text-zinc-600"}>{u.isActive ? "Active" : "Inactive"}</Badge></td>
-                                <td className="px-4 py-3 text-right whitespace-nowrap">
-                                    <Button variant="ghost" size="sm" aria-label={`Edit ${u.name}`} onClick={() => setDialog({ open: true, user: u })}>Edit</Button>
-                                    {u.id !== me.id && <Button variant="ghost" size="sm" className="text-red-700" aria-label={`Delete ${u.name}`} onClick={() => setRemoval({ open: true, user: u })}>Delete</Button>}
-                                </td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
-            </div>
-            <UserDialog open={dialog.open} onOpenChange={(open) => setDialog((d) => ({ ...d, open }))} user={dialog.user} isSelf={dialog.user?.id === me.id} onSaved={() => { toast.success(dialog.user ? "User updated." : "User created."); reload(); }} />
+            <PageHeader title="Users" description={LOGIN_ENABLED ? "Accounts and access." : "People you can add to projects and assign tasks to."}><Button onClick={() => setDialog({ open: true, user: null })}><LuPlus aria-hidden />Add user</Button></PageHeader>
+            <DataTable
+                label="Users"
+                rows={data.users}
+                columns={[
+                    { key: "name", header: "Name", cell: (u) => <span className="flex items-center gap-3 font-medium whitespace-nowrap"><UserAvatar name={u.name} />{u.name}{u.id === me?.id && <span className="font-normal text-muted-foreground">{LOGIN_ENABLED ? "(you)" : "(default)"}</span>}</span> },
+                    { key: "email", header: "Email", className: "text-muted-foreground" },
+                    ...(LOGIN_ENABLED ? [{ key: "role", header: "Role", className: "capitalize" }] : []),
+                    { key: "isActive", header: "Status", cell: (u) => <Badge tone={u.isActive ? "success" : "neutral"}>{u.isActive ? "Active" : "Inactive"}</Badge> },
+                    {
+                        key: "actions", header: "Actions", srHeader: true, className: "text-right whitespace-nowrap",
+                        cell: (u) => (
+                            <>
+                                <Button variant="ghost" size="sm" aria-label={`Edit ${u.name}`} onClick={() => setDialog({ open: true, user: u })}>Edit</Button>
+                                {u.id !== me?.id && <Button variant="ghost" size="sm" className="text-danger-text" aria-label={`Delete ${u.name}`} onClick={() => setRemoval({ open: true, user: u })}>Delete</Button>}
+                            </>
+                        ),
+                    },
+                ]}
+            />
+            <UserDialog open={dialog.open} onOpenChange={(open) => setDialog((d) => ({ ...d, open }))} user={dialog.user} isSelf={dialog.user?.id === me?.id} onSaved={() => { toast.success(dialog.user ? "User updated." : "User created."); reload(); }} />
             <ConfirmDialog
                 open={removal.open}
                 onOpenChange={(open) => setRemoval((r) => ({ ...r, open }))}
@@ -113,9 +113,7 @@ function UsersTable() {
 
 export default function UsersPage() {
     const { user, loading } = useAuth();
-    return (
-        <AppShell title="Users">
-            {loading ? <LoadingState /> : user?.role === "superadmin" ? <UsersTable /> : <EmptyState title="Superadmins only">You do not have access to user management.</EmptyState>}
-        </AppShell>
-    );
+    if (loading) return <ListSkeleton />;
+    if (user?.role === "superadmin") return <UsersTable />;
+    return <EmptyState title="Superadmins only">You do not have access to user management.</EmptyState>;
 }

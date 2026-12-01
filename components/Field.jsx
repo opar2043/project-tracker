@@ -5,7 +5,7 @@ export default function Field({ id, label, hint, children }) {
         <div className="space-y-1.5">
             <Label htmlFor={id}>{label}</Label>
             {children}
-            {hint && <p className="text-xs text-zinc-500">{hint}</p>}
+            {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
         </div>
     );
 }
