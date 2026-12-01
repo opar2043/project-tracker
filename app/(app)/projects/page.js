@@ -4,10 +4,10 @@ import { useSearchParams } from "next/navigation";
 import { LuFolder, LuSearchX } from "react-icons/lu";
 import { useAuth } from "@/components/AuthProvider";
 import NewProjectButton from "@/components/NewProjectButton";
-import ProjectCard from "@/components/ProjectCard";
+import ProjectTable from "@/components/ProjectTable";
 import FilterChips from "@/components/shared/FilterChips";
 import PageHeader from "@/components/shared/PageHeader";
-import { CardGridSkeleton, EmptyState, ErrorState } from "@/components/shared/states";
+import { EmptyState, ErrorState, ListSkeleton } from "@/components/shared/states";
 import { useFetch } from "@/lib/useFetch";
 
 const TITLES = { created: "Created by Me", assigned: "Assigned to Me", archived: "Archived" };
@@ -41,10 +41,10 @@ export default function ProjectsPage() {
         <>
             <PageHeader title={TITLES[view] || "All Projects"}><NewProjectButton /></PageHeader>
             <FilterChips projects={data?.projects} />
-            {loading && <CardGridSkeleton />}
+            {loading && <ListSkeleton />}
             {error && <ErrorState message={error} onRetry={reload} />}
             {shown && (shown.length
-                ? <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">{shown.map((p) => <ProjectCard key={p.id} project={p} heading="h2" />)}</div>
+                ? <ProjectTable projects={shown} />
                 : inScope.length
                     ? <EmptyState icon={LuSearchX} title="No matching projects">Try a different search or filter.</EmptyState>
                     : <EmptyState icon={LuFolder} title={title}>{hint}</EmptyState>)}

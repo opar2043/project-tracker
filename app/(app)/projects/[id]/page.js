@@ -10,43 +10,21 @@ import ConfirmDialog from "@/components/ConfirmDialog";
 import Field from "@/components/Field";
 import FormDialog from "@/components/FormDialog";
 import IssueDialog from "@/components/IssueDialog";
+import IssueTable from "@/components/IssueTable";
 import ProjectDialog from "@/components/ProjectDialog";
-import { AvatarStack } from "@/components/shared/Avatars";
 import HealthDot from "@/components/shared/HealthDot";
 import PageHeader from "@/components/shared/PageHeader";
 import { IssueProgress } from "@/components/shared/ProgressBar";
 import { EmptyState, ErrorState, ListSkeleton } from "@/components/shared/states";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import api from "@/lib/api";
-import { ISSUE_STATUS, PROJECT_STATUS, SEVERITY } from "@/lib/domain";
+import { PROJECT_STATUS } from "@/lib/domain";
 import { errorMessage, formatDate } from "@/lib/format";
 import { useFetch } from "@/lib/useFetch";
-import { cn } from "@/lib/utils";
 
-const COLUMNS = [
-    { label: "Open", statuses: ["open", "reopened"] },
-    { label: "In Progress", statuses: ["in_progress"] },
-    { label: "Resolved", statuses: ["resolved", "closed"] },
-];
-
-function IssueCard({ issue, onOpen, onStatus, busy, readOnly }) {
-    return (
-        <li className="rounded-lg border border-border bg-surface p-4">
-            <p className="mb-1 flex items-center justify-between gap-2 text-xs text-muted-foreground">{issue.issueId}<Badge tone={SEVERITY[issue.severity].tone}>{SEVERITY[issue.severity].label}</Badge></p>
-            <button type="button" onClick={onOpen} className="block w-full rounded text-left text-sm font-medium break-words text-foreground hover:text-info-text">{issue.title}</button>
-            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-                {issue.dueDate ? <span className={cn("flex items-center gap-1.5", issue.overdue && "font-medium text-danger-text")}><LuCalendar aria-hidden />{formatDate(issue.dueDate)}</span> : <span />}
-                <AvatarStack people={issue.assignees} max={3} />
-            </div>
-            <Select aria-label={`Status of "${issue.title}"`} className="mt-3 h-8 md:text-xs" value={issue.status} disabled={busy || readOnly} onChange={(e) => onStatus(e.target.value)}>
-                {[issue.status, ...ISSUE_STATUS[issue.status].next].map((key) => <option key={key} value={key}>{ISSUE_STATUS[key].label}</option>)}
-            </Select>
-        </li>
-    );
-}
+const COLUMNS = ["issueId", "title", "category", "severity", "status", "assignees", "loggedBy", "loggedAt", "dueDate"];
 
 export default function ProjectPage() {
     const { id } = useParams();
@@ -107,25 +85,13 @@ export default function ProjectPage() {
                     </section>
 
                     <div className="mt-8 mb-4 flex items-center justify-between">
-                        <h2 className="text-lg font-semibold text-foreground">Issues</h2>
+                        <h2 className="text-lg font-semibold text-foreground">Issues{issues.data && ` (${issues.data.total})`}</h2>
                         {!readOnly && <Button onClick={() => setDialog({ open: true, issue: null })}><LuPlus aria-hidden />New issue</Button>}
                     </div>
                     {issues.error && <ErrorState message={issues.error} onRetry={issues.reload} />}
-                    {issues.data && (
-                        <div className="grid items-start gap-5 md:grid-cols-3">
-                            {COLUMNS.map((column) => {
-                                const list = issues.data.issues.filter((i) => column.statuses.includes(i.status));
-                                return (
-                                    <section key={column.label} aria-label={column.label} className="rounded-xl border border-border p-3">
-                                        <h3 className="mb-3 flex justify-between px-1 text-sm font-medium text-foreground">{column.label}<span className="text-muted-foreground tabular-nums">{list.length}</span></h3>
-                                        {list.length
-                                            ? <ul className="space-y-3">{list.map((issue) => <IssueCard key={issue.id} issue={issue} readOnly={readOnly} busy={busyId === issue.id} onOpen={() => setDialog({ open: true, issue })} onStatus={(value) => changeStatus(issue, value)} />)}</ul>
-                                            : <p className="py-4 text-center text-xs text-muted-foreground">No issues</p>}
-                                    </section>
-                                );
-                            })}
-                        </div>
-                    )}
+                    {issues.data && (issues.data.issues.length
+                        ? <IssueTable issues={issues.data.issues} show={COLUMNS} busyId={busyId} onOpen={readOnly ? undefined : (issue) => setDialog({ open: true, issue })} onStatus={readOnly ? undefined : changeStatus} />
+                        : <EmptyState title="No issues yet">Log the first one with “New issue”.</EmptyState>)}
                     {issues.data?.total > 100 && <p className="mt-4 text-sm text-muted-foreground">Showing the latest 100 of {issues.data.total}. <Link className="text-info-text underline" href={`/issues?projectId=${id}`}>See all</Link></p>}
 
                     <ProjectDialog open={editing} onOpenChange={setEditing} project={project} onSaved={() => { toast.success("Project updated."); refresh(); }} />

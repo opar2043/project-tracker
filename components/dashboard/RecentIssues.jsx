@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { LuInbox, LuList, LuSearch } from "react-icons/lu";
-import IssueRows from "@/components/IssueRows";
+import IssueTable from "@/components/IssueTable";
 import { IconCircle } from "@/components/shared/states";
 import { Select } from "@/components/ui/select";
 import { addDays } from "@/lib/domain";
@@ -28,7 +28,7 @@ export default function RecentIssues({ recent, today }) {
                 <Select aria-label="Time range" className="w-36" value={range} onChange={(e) => setRange(e.target.value)}>{Object.entries(RANGES).map(([key, [name]]) => <option key={key} value={key}>{name}</option>)}</Select>
             </div>
             {issues.length
-                ? <IssueRows issues={issues} />
+                ? <IssueTable bare label="Recent issue logs" issues={issues} show={["issueId", "title", "severity", "status", "loggedBy", "loggedAt"]} />
                 : <div className="flex flex-col items-center gap-3 px-5 py-8 text-center text-sm text-muted-foreground"><IconCircle icon={LuInbox} />No issues logged {label.toLowerCase()}.</div>}
             {total > issues.length && <Link href={all} className="block border-t border-border p-3 text-center text-sm font-medium text-info-text hover:underline">View all {total}</Link>}
         </section>

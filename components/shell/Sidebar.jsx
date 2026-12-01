@@ -67,7 +67,7 @@ export default function Sidebar({ onNavigate }) {
     return (
         <div className="flex h-full flex-col bg-surface">
             <Link href="/dashboard" onClick={onNavigate} className="flex h-[72px] shrink-0 items-center gap-3 px-6">
-                <LogoMark className="h-8 w-auto" />
+                <LogoMark />
                 <span className="text-base font-semibold text-foreground">{APP_NAME}</span>
             </Link>
             <nav aria-label="Main" className="flex-1 overflow-y-auto px-4 pb-4">

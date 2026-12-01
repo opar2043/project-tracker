@@ -1,9 +1,10 @@
 import { cn } from "@/lib/utils";
 
 // columns: [{ key, header, cell?: (row) => node, className?, srHeader? }]
-export default function DataTable({ columns, rows, rowKey = (row) => row.id, label, maxHeight }) {
+// `bare` drops the frame, for a table inside a card.
+export default function DataTable({ columns, rows, rowKey = (row) => row.id, label, bare }) {
     return (
-        <div className="relative overflow-auto rounded-xl border border-border bg-surface" style={maxHeight ? { maxHeight } : undefined}>
+        <div className={cn("relative overflow-auto", !bare && "rounded-xl border border-border bg-surface")}>
             <table className="w-full text-left text-sm" aria-label={label}>
                 <thead className="sticky top-0 z-10 bg-surface text-xs text-muted-foreground">
                     <tr className="border-b border-border">

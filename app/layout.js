@@ -11,6 +11,8 @@ const poppins = Poppins({
 
 export const metadata = {
   title: process.env.NEXT_PUBLIC_APP_NAME || "Project Tracker",
+  // Resized on request from the one logo file.
+  icons: { icon: "/_next/image?url=%2Flogo.png&w=64&q=75" },
   description: "Track projects, issues and due dates.",
 };
 

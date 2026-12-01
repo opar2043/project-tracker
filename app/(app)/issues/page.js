@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { LuSearchX } from "react-icons/lu";
-import IssueRows from "@/components/IssueRows";
+import IssueTable from "@/components/IssueTable";
 import FilterChips from "@/components/shared/FilterChips";
 import PageHeader from "@/components/shared/PageHeader";
 import { EmptyState, ErrorState, ListSkeleton } from "@/components/shared/states";
@@ -28,7 +28,7 @@ export default function IssuesPage() {
             {loading && <ListSkeleton />}
             {error && <ErrorState message={error} onRetry={reload} />}
             {data && (data.issues.length
-                ? <div className="overflow-hidden rounded-xl border border-border bg-surface"><IssueRows issues={data.issues} /></div>
+                ? <IssueTable issues={data.issues} />
                 : <EmptyState icon={LuSearchX} title="No issues found">Try a different filter, or log an issue from the dashboard.</EmptyState>)}
             {pages > 1 && (
                 <nav aria-label="Pages" className="mt-4 flex items-center justify-between text-sm text-muted-foreground">
