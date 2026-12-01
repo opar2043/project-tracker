@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { AvatarStack } from "@/components/shared/Avatars";
 import DataTable from "@/components/shared/DataTable";
 import HealthDot from "@/components/shared/HealthDot";
@@ -13,7 +16,7 @@ const none = <span className="text-muted-foreground">—</span>;
 
 const COLUMNS = [
     { key: "code", header: "Code", className: nowrap, cell: (p) => p.code || none },
-    { key: "name", header: "Project", className: "min-w-52", cell: (p) => <Link href={`/projects/${p.id}`} className="font-medium break-words hover:text-info-text hover:underline">{p.name}</Link> },
+    { key: "name", header: "Project", className: "min-w-52", cell: (p) => <Link href={`/projects/${p.id}`} className="font-medium break-words text-info-text hover:underline">{p.name}</Link> },
     { key: "client", header: "Client", cell: (p) => p.client || none },
     { key: "pm", header: "Manager", className: nowrap, cell: (p) => (p.members.find((m) => m.role === "pm") || p.owner)?.name || none },
     { key: "members", header: "Team", cell: (p) => <AvatarStack people={[p.owner, ...p.members].filter(Boolean)} max={3} /> },
@@ -27,5 +30,6 @@ const COLUMNS = [
 ];
 
 export default function ProjectTable({ projects }) {
-    return <DataTable label="Projects" rows={projects} columns={COLUMNS} />;
+    const router = useRouter();
+    return <DataTable label="Projects" rows={projects} columns={COLUMNS} onRowClick={(p) => router.push(`/projects/${p.id}`)} />;
 }
