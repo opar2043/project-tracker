@@ -13,7 +13,7 @@ export const metadata = {
   title: process.env.NEXT_PUBLIC_APP_NAME || "Project Tracker",
   // Resized on request from the one logo file.
   icons: { icon: "/_next/image?url=%2Flogo.png&w=64&q=75" },
-  description: "Track projects, issues and due dates.",
+  description: "Track your projects, issues and due dates.",
 };
 
 export default function RootLayout({ children }) {
