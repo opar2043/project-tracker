@@ -1,38 +1,41 @@
 "use client";
 
 import { useState } from "react";
-import AppShell from "@/components/AppShell";
-import { EmptyState, ErrorState, LoadingState } from "@/components/states";
-import TaskList from "@/components/TaskList";
+import { LuCircleCheck } from "react-icons/lu";
+import { useAuth } from "@/components/AuthProvider";
+import IssueTable from "@/components/IssueTable";
+import PageHeader from "@/components/shared/PageHeader";
+import { EmptyState, ErrorState, ListSkeleton } from "@/components/shared/states";
 import { Button } from "@/components/ui/button";
-import { LOGIN_ENABLED } from "@/lib/config";
 import { useFetch } from "@/lib/useFetch";
 
 export default function TodayPage() {
-    const [mine, setMine] = useState(false);
-    const { data, error, loading, reload } = useFetch(`/tasks/today?mine=${mine}`, { withDate: true });
+    const { isAdmin } = useAuth();
+    const [all, setAll] = useState(null);
+    const showAll = all ?? isAdmin;
+    const { data, error, loading, reload } = useFetch(`/issues?due=now&status=open&limit=100${showAll ? "" : "&scope=mine"}`);
+    const overdue = data?.issues.filter((i) => i.overdue);
+    const today = data?.issues.filter((i) => !i.overdue);
     return (
-        <AppShell title="Today">
-            {LOGIN_ENABLED && <div className="mb-4 flex gap-2" role="group" aria-label="Filter tasks">
-                <Button size="sm" variant={mine ? "outline" : "default"} aria-pressed={!mine} onClick={() => setMine(false)}>All tasks</Button>
-                <Button size="sm" variant={mine ? "default" : "outline"} aria-pressed={mine} onClick={() => setMine(true)}>Assigned to me</Button>
-            </div>}
-            {loading && <LoadingState />}
+        <>
+            <PageHeader title="Today" description="Open issues that are overdue or due today.">
+                <div className="flex gap-2" role="group" aria-label="Whose issues">
+                    <Button size="sm" variant={showAll ? "default" : "outline"} aria-pressed={showAll} onClick={() => setAll(true)}>Everyone</Button>
+                    <Button size="sm" variant={showAll ? "outline" : "default"} aria-pressed={!showAll} onClick={() => setAll(false)}>Mine</Button>
+                </div>
+            </PageHeader>
+            {loading && <ListSkeleton />}
             {error && <ErrorState message={error} onRetry={reload} />}
             {data && (
                 <div className="space-y-8">
-                    {data.overdue.length > 0 && (
-                        <section>
-                            <h2 className="mb-3 text-sm font-semibold text-red-700">Overdue ({data.overdue.length})</h2>
-                            <TaskList tasks={data.overdue} onChanged={reload} />
-                        </section>
-                    )}
+                    {overdue.length > 0 && <section><h2 className="mb-4 text-lg font-semibold text-danger-text">Overdue ({overdue.length})</h2><IssueTable label="Overdue issues" issues={overdue} /></section>}
                     <section>
-                        <h2 className="mb-3 text-sm font-semibold text-zinc-950">Due today ({data.today.length})</h2>
-                        {data.today.length ? <TaskList tasks={data.today} onChanged={reload} /> : <EmptyState title="Nothing due today" />}
+                        <h2 className="mb-4 text-lg font-semibold text-foreground">Due today ({today.length})</h2>
+                        {today.length ? <IssueTable label="Issues due today" issues={today} /> : <EmptyState icon={LuCircleCheck} title="Nothing due today" />}
                     </section>
+                    {data.total > data.issues.length && <p className="text-sm text-muted-foreground">Showing the latest {data.issues.length} of {data.total}.</p>}
                 </div>
             )}
-        </AppShell>
+        </>
     );
 }

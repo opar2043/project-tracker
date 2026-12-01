@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { errorMessage } from "@/lib/format";
 
-export default function ConfirmDialog({ open, onOpenChange, title, description, confirmLabel = "Delete", onConfirm }) {
+export default function ConfirmDialog({ open, onOpenChange, title, description, confirmLabel = "Delete", confirmVariant = "destructive", onConfirm }) {
     const [busy, setBusy] = useState(false);
 
     async function confirm() {
@@ -30,7 +30,7 @@ export default function ConfirmDialog({ open, onOpenChange, title, description, 
                 </DialogHeader>
                 <DialogFooter>
                     <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-                    <Button variant="destructive" disabled={busy} onClick={confirm}>{busy ? "Working…" : confirmLabel}</Button>
+                    <Button variant={confirmVariant} disabled={busy} onClick={confirm}>{busy ? "Working…" : confirmLabel}</Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>

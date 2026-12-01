@@ -1,52 +1,52 @@
 "use client";
 
-import Link from "next/link";
-import AppShell from "@/components/AppShell";
-import ProjectCard from "@/components/ProjectCard";
-import { EmptyState, ErrorState, LoadingState } from "@/components/states";
-import TaskList from "@/components/TaskList";
-import { LOGIN_ENABLED } from "@/lib/config";
+import { useSearchParams } from "next/navigation";
+import { useState } from "react";
+import { LuPlus } from "react-icons/lu";
+import { toast } from "sonner";
+import { useAuth } from "@/components/AuthProvider";
+import ActivityChart from "@/components/dashboard/ActivityChart";
+import RecentIssues from "@/components/dashboard/RecentIssues";
+import RightRail from "@/components/dashboard/RightRail";
+import StatsStrip from "@/components/dashboard/StatsStrip";
+import IssueDialog from "@/components/IssueDialog";
+import FilterChips from "@/components/shared/FilterChips";
+import { Button } from "@/components/ui/button";
+import StatCard from "@/components/shared/StatCard";
+import { CardGridSkeleton, ErrorState, ListSkeleton } from "@/components/shared/states";
 import { useFetch } from "@/lib/useFetch";
 
-function Stat({ label, value, note, alert }) {
-    return (
-        <div className="rounded-xl border border-zinc-200 bg-white p-4">
-            <p className="text-sm text-zinc-500">{label}</p>
-            <p className={`mt-1 text-2xl font-semibold tabular-nums ${alert ? "text-red-700" : "text-zinc-950"}`}>{value}</p>
-            <p className="mt-1 text-xs text-zinc-500">{note}</p>
-        </div>
-    );
-}
-
 export default function DashboardPage() {
-    const { data, error, loading, reload } = useFetch("/dashboard", { withDate: true });
+    const params = useSearchParams();
+    const { user, isAdmin } = useAuth();
+    const path = user ? `/dashboard/${isAdmin ? "admin" : "me"}${params.size ? `?${params}` : ""}` : null;
+    const { data, error, loading, reload } = useFetch(path);
+    const [chosen, setChosen] = useState(null);
+    const [logging, setLogging] = useState(false);
+    // Fall back when the chosen project is filtered out.
+    const target = data?.loggable.some((p) => p.id === chosen) ? chosen : data?.loggable[0]?.id || "";
+
     return (
-        <AppShell title="Dashboard">
-            {loading && <LoadingState />}
+        <>
+            <h1 className="sr-only">Dashboard</h1>
+            <FilterChips projects={data?.loggable} />
             {error && <ErrorState message={error} onRetry={reload} />}
+            {(loading || !user) && !error && <div className="space-y-6"><CardGridSkeleton /><ListSkeleton rows={6} /></div>}
+            {data && data.loggable.length > 0 && <Button size="lg" className="mb-5 w-full xl:hidden" onClick={() => setLogging(true)}><LuPlus aria-hidden />New Issue Log</Button>}
             {data && (
-                <div className="space-y-8">
-                    <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-                        <Stat label="Active projects" value={data.stats.activeProjects} note={`${data.stats.projects} total`} />
-                        <Stat label="Open tasks" value={data.stats.openTasks} note={`${data.stats.doneTasks} done`} />
-                        <Stat label="Due today" value={data.stats.dueToday} note="Not yet done" />
-                        <Stat label="Overdue" value={data.stats.overdue} note="Past their due date" alert={data.stats.overdue > 0} />
-                    </div>
-                    <section>
-                        <h2 className="mb-3 text-sm font-semibold text-zinc-950">{LOGIN_ENABLED ? "My next tasks" : "Next tasks"}</h2>
-                        {data.myTasks.length ? <TaskList tasks={data.myTasks} onChanged={reload} /> : <EmptyState title={LOGIN_ENABLED ? "Nothing assigned to you" : "No open tasks"}>{LOGIN_ENABLED ? "Open tasks assigned to you appear here." : "Open tasks appear here."}</EmptyState>}
-                    </section>
-                    <section>
-                        <div className="mb-3 flex items-center justify-between">
-                            <h2 className="text-sm font-semibold text-zinc-950">Recent projects</h2>
-                            <Link href="/projects" className="text-sm text-indigo-700 hover:underline">View all</Link>
+                <div className="grid items-start gap-6 xl:grid-cols-3">
+                    <div className="min-w-0 space-y-6 xl:col-span-2">
+                        <div className="grid gap-5 sm:grid-cols-3">
+                            {data.kpis.map((k) => <StatCard key={k.label} label={k.label} value={k.value} series={k.series} href={k.href} />)}
                         </div>
-                        {data.recentProjects.length
-                            ? <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{data.recentProjects.map((p) => <ProjectCard key={p.id} project={p} />)}</div>
-                            : <EmptyState title="No projects yet">Use “New project” to create your first one.</EmptyState>}
-                    </section>
+                        <ActivityChart chart={data.chart} />
+                        <RecentIssues recent={data.recent} today={data.today} />
+                        <StatsStrip stats={data.stats} />
+                    </div>
+                    <RightRail data={data} target={target} onTarget={setChosen} onLog={() => setLogging(true)} />
+                    <IssueDialog open={logging} onOpenChange={setLogging} projects={data.loggable} projectId={target} onSaved={(issue) => { toast.success(`${issue.issueId} logged.`); reload(); }} />
                 </div>
             )}
-        </AppShell>
+        </>
     );
 }

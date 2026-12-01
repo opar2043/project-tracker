@@ -28,7 +28,7 @@ function FormBody({ initial, onSubmit, onDone, submitLabel, extra, children }) {
     return (
         <form onSubmit={submit} className="grid gap-4">
             {children({ values, set })}
-            {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+            {error && <p role="alert" className="text-sm text-danger-text">{error}</p>}
             <DialogFooter>
                 {extra}
                 <Button variant="outline" onClick={onDone}>Cancel</Button>

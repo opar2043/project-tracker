@@ -3,7 +3,7 @@
 import * as React from "react"
 import { Menu as MenuPrimitive } from "@base-ui/react/menu"
 import { cn } from "cn"
-import { ChevronRightIcon, CheckIcon } from "lucide-react"
+import { LuChevronRight as ChevronRightIcon, LuCheck as CheckIcon } from "react-icons/lu"
 
 function DropdownMenu({
   ...props

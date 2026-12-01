@@ -2,8 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { FiCheckSquare } from "react-icons/fi";
 import Field from "@/components/Field";
+import { APP_NAME, LogoFull } from "@/components/shared/Logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import api from "@/lib/api";
@@ -21,8 +21,8 @@ export default function LoginPage() {
         setBusy(true);
         setError("");
         try {
-            await api.post("/auth/login", { email, password });
-            router.replace("/dashboard");
+            const { data } = await api.post("/auth/login", { email, password });
+            router.replace(data.user.mustChangePassword ? "/change-password" : "/dashboard");
         } catch (err) {
             setError(errorMessage(err, "Could not reach the server. Please try again."));
             setBusy(false);
@@ -30,14 +30,14 @@ export default function LoginPage() {
     }
 
     return (
-        <main className="flex min-h-screen items-center justify-center bg-zinc-50 p-4">
-            <div className="w-full max-w-sm rounded-xl border border-zinc-200 bg-white p-6">
-                <span className="flex size-10 items-center justify-center rounded-lg bg-indigo-600 text-xl text-white"><FiCheckSquare /></span>
-                <h1 className="mt-4 text-lg font-semibold tracking-tight text-zinc-950">Sign in to {process.env.NEXT_PUBLIC_APP_NAME || "Project Tracker"}</h1>
+        <main className="flex min-h-screen items-center justify-center bg-canvas p-4">
+            <div className="w-full max-w-sm rounded-xl border border-border bg-surface p-8">
+                <div className="flex justify-center"><LogoFull /></div>
+                <h1 className="mt-6 text-center text-lg font-semibold text-foreground">Sign in to {APP_NAME}</h1>
                 <form onSubmit={submit} className="mt-6 space-y-4">
                     <Field id="email" label="Email"><Input id="email" type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
                     <Field id="password" label="Password"><Input id="password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
-                    {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+                    {error && <p role="alert" className="text-sm text-danger-text">{error}</p>}
                     <Button type="submit" className="w-full" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</Button>
                 </form>
             </div>

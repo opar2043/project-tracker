@@ -1,41 +1,53 @@
 "use client";
 
-import { useState } from "react";
-import AppShell from "@/components/AppShell";
-import ProjectCard from "@/components/ProjectCard";
-import { EmptyState, ErrorState, LoadingState } from "@/components/states";
-import { Input } from "@/components/ui/input";
-import { Select } from "@/components/ui/select";
-import { PROJECT_STATUS } from "@/lib/format";
+import { useSearchParams } from "next/navigation";
+import { LuFolder, LuSearchX } from "react-icons/lu";
+import { useAuth } from "@/components/AuthProvider";
+import NewProjectButton from "@/components/NewProjectButton";
+import ProjectTable from "@/components/ProjectTable";
+import FilterChips from "@/components/shared/FilterChips";
+import PageHeader from "@/components/shared/PageHeader";
+import { EmptyState, ErrorState, ListSkeleton } from "@/components/shared/states";
 import { useFetch } from "@/lib/useFetch";
 
-export default function ProjectsPage() {
-    const { data, error, loading, reload } = useFetch("/projects");
-    const [search, setSearch] = useState("");
-    const [status, setStatus] = useState("");
+const TITLES = { created: "Created by Me", assigned: "Assigned to Me", archived: "Archived" };
+const EMPTY = { archived: ["Nothing archived", "Archived projects are kept here with all their issues."] };
 
-    const term = search.trim().toLowerCase();
-    const shown = data?.projects.filter((p) =>
+function inView(project, view, userId) {
+    if (view === "created") return project.owner?.id === userId;
+    if (view === "assigned") return project.members.some((m) => m.id === userId);
+    return true;
+}
+
+export default function ProjectsPage() {
+    const params = useSearchParams();
+    const { user } = useAuth();
+    const view = params.get("view");
+    const { data, error, loading, reload } = useFetch(view === "archived" ? "/projects?view=archived" : "/projects");
+
+    const [status, department, from, to] = ["status", "department", "from", "to"].map((key) => params.get(key) || "");
+    const term = (params.get("q") || "").toLowerCase();
+    const inScope = data?.projects.filter((p) => inView(p, view, user?.id));
+    const shown = inScope?.filter((p) =>
+        (!term || [p.name, p.description, p.code || "", p.client].some((text) => text.toLowerCase().includes(term))) &&
         (!status || p.status === status) &&
-        (!term || p.name.toLowerCase().includes(term) || p.description.toLowerCase().includes(term)),
+        (!department || p.department === department) &&
+        (!from || (p.dueDate && p.dueDate >= from)) &&
+        (!to || (p.dueDate && p.dueDate <= to)),
     );
+    const [title, hint] = EMPTY[view] || (view ? ["No projects here", "Projects that match this list will appear here."] : ["No projects yet", "Use “New project” to create your first one."]);
 
     return (
-        <AppShell title="Projects">
-            <div className="mb-4 flex flex-col gap-3 sm:flex-row">
-                <Input type="search" aria-label="Search projects" placeholder="Search projects" className="bg-white sm:max-w-xs" value={search} onChange={(e) => setSearch(e.target.value)} />
-                <Select aria-label="Filter by status" className="sm:w-44" value={status} onChange={(e) => setStatus(e.target.value)}>
-                    <option value="">All statuses</option>
-                    {Object.entries(PROJECT_STATUS).map(([key, s]) => <option key={key} value={key}>{s.label}</option>)}
-                </Select>
-            </div>
-            {loading && <LoadingState />}
+        <>
+            <PageHeader title={TITLES[view] || "All Projects"}><NewProjectButton /></PageHeader>
+            <FilterChips projects={data?.projects} />
+            {loading && <ListSkeleton />}
             {error && <ErrorState message={error} onRetry={reload} />}
             {shown && (shown.length
-                ? <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{shown.map((p) => <ProjectCard key={p.id} project={p} />)}</div>
-                : data.projects.length
-                    ? <EmptyState title="No matching projects">Try a different search or status.</EmptyState>
-                    : <EmptyState title="No projects yet">Use “New project” to create your first one.</EmptyState>)}
-        </AppShell>
+                ? <ProjectTable projects={shown} />
+                : inScope.length
+                    ? <EmptyState icon={LuSearchX} title="No matching projects">Try a different search or filter.</EmptyState>
+                    : <EmptyState icon={LuFolder} title={title}>{hint}</EmptyState>)}
+        </>
     );
 }

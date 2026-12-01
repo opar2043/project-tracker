@@ -1,31 +1,35 @@
-import { Geist, Geist_Mono } from "next/font/google";
-import { Toaster } from "sonner";
+import { Poppins } from "next/font/google";
+import { AppToaster } from "@/components/AppToaster";
+import { themeScript } from "@/lib/theme";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const poppins = Poppins({
+  variable: "--font-poppins",
   subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
+  weight: ["400", "500", "600"],
 });
 
 export const metadata = {
   title: process.env.NEXT_PUBLIC_APP_NAME || "Project Tracker",
-  description: "Track projects, tasks and due dates.",
+  // Resized on request from the one logo file.
+  icons: { icon: "/_next/image?url=%2Flogo.png&w=64&q=75" },
+  description: "Track projects, issues and due dates.",
 };
 
 export default function RootLayout({ children }) {
   return (
+    // The theme script sets the class before React hydrates.
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${poppins.variable} h-full antialiased`}
+      suppressHydrationWarning
     >
-      <body className="min-h-full flex flex-col">
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
+      <body className="flex min-h-full flex-col">
         {children}
-        <Toaster richColors position="bottom-right" />
+        <AppToaster />
       </body>
     </html>
   );
