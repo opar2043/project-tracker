@@ -1,21 +1,22 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { toast } from "sonner";
 import api from "@/lib/api";
+import { ADMIN_ROLE } from "@/lib/domain";
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-    const [user, setUser] = useState(null);
-    const [loading, setLoading] = useState(true);
+    const [state, setState] = useState({ user: null, loading: true, migrationPending: false });
 
     useEffect(() => {
         api.get("/auth/me")
-            .then(({ data }) => setUser(data.user))
-            .catch(() => setUser(null))
-            .finally(() => setLoading(false));
+            .then(({ data }) => setState({ user: data.user, loading: false, migrationPending: data.migrationPending }))
+            .catch(() => setState({ user: null, loading: false, migrationPending: false }));
     }, []);
+
+    const setUser = useCallback((user) => setState((s) => ({ ...s, user })), []);
 
     async function logout() {
         try {
@@ -29,7 +30,7 @@ export function AuthProvider({ children }) {
         window.location.href = "/login";
     }
 
-    return <AuthContext.Provider value={{ user, loading, logout }}>{children}</AuthContext.Provider>;
+    return <AuthContext.Provider value={{ ...state, isAdmin: state.user?.role === ADMIN_ROLE, setUser, logout }}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {

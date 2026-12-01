@@ -8,22 +8,48 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
 import { Select } from "@/components/ui/select";
-import { PROJECT_STATUS } from "@/lib/format";
+import { FILTERS, filterOptions } from "@/lib/filters";
+import { useFetch } from "@/lib/useFetch";
 
-const KEYS = ["status", "from", "to"];
+// Mounted only while open, so the project list loads on demand.
+function FilterForm({ fields, params, onApply }) {
+    const needsProjects = fields.some((f) => f.source);
+    const { data } = useFetch(needsProjects ? "/projects" : null);
+    const projects = data?.projects || [];
+    const dates = fields.filter((f) => f.type === "date");
+    return (
+        <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); onApply(Object.fromEntries(new FormData(e.currentTarget))); }}>
+            {fields.filter((f) => f.type !== "date").map((f) => (
+                <Field key={f.key} id={`filter-${f.key}`} label={f.label}>
+                    {/* Re-keyed when options arrive so the saved choice is selected. */}
+                    <Select key={projects.length} id={`filter-${f.key}`} name={f.key} defaultValue={params.get(f.key) || ""}>
+                        <option value="">{f.all}</option>
+                        {filterOptions(f, projects).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                    </Select>
+                </Field>
+            ))}
+            {dates.length > 0 && <div className="grid grid-cols-2 gap-3">{dates.map((f) => <Field key={f.key} id={`filter-${f.key}`} label={f.label}><Input id={`filter-${f.key}`} name={f.key} type="date" defaultValue={params.get(f.key) || ""} /></Field>)}</div>}
+            <div className="flex justify-end gap-2">
+                <Button variant="outline" onClick={() => onApply({})}>Clear</Button>
+                <Button type="submit">Apply</Button>
+            </div>
+        </form>
+    );
+}
 
-// Filters live in the URL, so a filtered list can be bookmarked and shared.
+// Filters live in the URL, so a filtered page can be bookmarked and shared.
 export default function FilterPopover() {
     const pathname = usePathname();
     const router = useRouter();
     const params = useSearchParams();
     const [open, setOpen] = useState(false);
-    const supported = pathname === "/projects";
-    const count = supported ? KEYS.filter((key) => params.get(key)).length : 0;
+    const fields = FILTERS[pathname];
+    const count = fields ? fields.filter((f) => params.get(f.key)).length : 0;
 
     function apply(entries) {
         const next = new URLSearchParams(params);
-        for (const key of KEYS) {
+        next.delete("page");
+        for (const { key } of fields) {
             if (entries[key]) next.set(key, entries[key]);
             else next.delete(key);
         }
@@ -32,28 +58,13 @@ export default function FilterPopover() {
     }
 
     return (
-        <Popover open={open && supported} onOpenChange={setOpen}>
-            <PopoverTrigger disabled={!supported} title={supported ? undefined : "This page has no filters yet"} render={<Button variant="outline" className="max-md:size-9 max-md:p-0" />}>
+        <Popover open={open && Boolean(fields)} onOpenChange={setOpen}>
+            <PopoverTrigger disabled={!fields} title={fields ? undefined : "This page has no filters"} render={<Button variant="outline" className="max-md:size-9 max-md:p-0" />}>
                 <LuSlidersHorizontal aria-hidden /><span className="max-md:sr-only">Filter{count ? ` (${count})` : ""}</span>
             </PopoverTrigger>
             <PopoverContent>
-                <PopoverTitle className="mb-4 text-base font-medium">Filter projects</PopoverTitle>
-                <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); apply(Object.fromEntries(new FormData(e.currentTarget))); }}>
-                    <Field id="filter-status" label="Status">
-                        <Select id="filter-status" name="status" defaultValue={params.get("status") || ""}>
-                            <option value="">All statuses</option>
-                            {Object.entries(PROJECT_STATUS).map(([key, s]) => <option key={key} value={key}>{s.label}</option>)}
-                        </Select>
-                    </Field>
-                    <div className="grid grid-cols-2 gap-3">
-                        <Field id="filter-from" label="Due from"><Input id="filter-from" name="from" type="date" defaultValue={params.get("from") || ""} /></Field>
-                        <Field id="filter-to" label="Due to"><Input id="filter-to" name="to" type="date" defaultValue={params.get("to") || ""} /></Field>
-                    </div>
-                    <div className="flex justify-end gap-2">
-                        <Button variant="outline" onClick={() => apply({})}>Clear</Button>
-                        <Button type="submit">Apply</Button>
-                    </div>
-                </form>
+                <PopoverTitle className="mb-4 text-base font-medium">Filter</PopoverTitle>
+                {fields && <FilterForm fields={fields} params={params} onApply={apply} />}
             </PopoverContent>
         </Popover>
     );

@@ -3,7 +3,7 @@
 import { useId } from "react";
 
 // A wordless trend line. The number beside it carries the value.
-export default function Sparkline({ values, label, width = 96, height = 40 }) {
+export default function Sparkline({ values, label, width = 88, height = 40 }) {
     const id = useId();
     if (!values || values.length < 2) return null;
     const pad = 3;
@@ -17,7 +17,7 @@ export default function Sparkline({ values, label, width = 96, height = 40 }) {
     const line = points.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join(" ");
     const [endX, endY] = points.at(-1);
     return (
-        <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${label}: from ${values[0]} to ${values.at(-1)} over ${values.length} days`} className="shrink-0 text-chart-line">
+        <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${label}: from ${values[0]} to ${values.at(-1)} over ${values.length} days`} className="min-w-0 shrink text-chart-line">
             <title>{`${label}: ${values.join(", ")}`}</title>
             <defs>
                 <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">

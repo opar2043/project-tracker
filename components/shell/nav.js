@@ -12,8 +12,8 @@ export const NAV = [
             { href: "/projects?view=archived", label: "Archived" },
         ],
     },
-    { href: "/issues", label: "Issue Logs", icon: LuListChecks },
-    { href: "/today", label: "Today", icon: LuClock, badge: "due" },
+    { href: "/issues", label: "Issue Logs", icon: LuListChecks, badge: "myOpen" },
+    { href: "/today", label: "Today", icon: LuClock, badge: "dueNow" },
     {
         href: "/reports", label: "Reports", icon: LuChartColumn,
         children: [

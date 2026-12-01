@@ -8,13 +8,13 @@ import { useAuth } from "@/components/AuthProvider";
 import ProjectDialog from "@/components/ProjectDialog";
 import { Button } from "@/components/ui/button";
 
-export default function NewProjectButton() {
+export default function NewProjectButton(props) {
     const router = useRouter();
     const { user } = useAuth();
     const [open, setOpen] = useState(false);
     return (
         <>
-            <Button disabled={!user} onClick={() => setOpen(true)}><LuPlus aria-hidden />New project</Button>
+            <Button {...props} disabled={!user} onClick={() => setOpen(true)}><LuPlus aria-hidden />New project</Button>
             <ProjectDialog
                 open={open}
                 onOpenChange={setOpen}

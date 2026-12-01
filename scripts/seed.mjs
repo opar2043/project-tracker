@@ -1,36 +1,31 @@
 import nextEnv from "@next/env";
 import bcrypt from "bcryptjs";
-import { closeDB, connectDB } from "../lib/server/db.js";
+import { ADMIN_ROLE } from "../lib/domain.js";
 
 // Reads .env.local exactly as the app does; "true" selects development files.
 nextEnv.loadEnvConfig(process.cwd(), true);
+const { closeDB, connectDB } = await import("../lib/server/db.js");
+const { User } = await import("../lib/server/models.js");
 
-if (!process.env.MONGODB_URI) throw new Error("MONGODB_URI is required.");
-const db = await connectDB();
-const users = db.collection("users");
-const email = String(process.env.SUPERADMIN_EMAIL || "")
-  .trim()
-  .toLowerCase();
-
+const email = String(process.env.SUPERADMIN_EMAIL || "").trim().toLowerCase();
 if (!email) throw new Error("SUPERADMIN_EMAIL is required.");
-const existing = await users.findOne({ email });
-if (existing) {
-  console.log("Super-admin already exists.");
-} else {
-  const name = process.env.SUPERADMIN_NAME || "Super Admin";
-  const password = process.env.SUPERADMIN_PASSWORD || "change_me";
-  if (password.length < 6)
-    throw new Error("SUPERADMIN_PASSWORD must be at least 6 characters.");
-  const now = new Date();
-  await users.insertOne({
-    name,
-    email,
-    password: await bcrypt.hash(password, 12),
-    role: "superadmin",
-    isActive: true,
-    createdAt: now,
-    updatedAt: now,
-  });
-  console.log(`Created super-admin ${email}`);
+const password = process.env.SUPERADMIN_PASSWORD || "";
+if (password.length < 8) throw new Error("SUPERADMIN_PASSWORD must be at least 8 characters.");
+
+await connectDB();
+try {
+  if (await User.exists({ email })) {
+    console.log("The Admin account already exists.");
+  } else {
+    await User.create({
+      name: process.env.SUPERADMIN_NAME || "Super Admin",
+      email,
+      password: await bcrypt.hash(password, 12),
+      role: ADMIN_ROLE,
+      isActive: true,
+    });
+    console.log(`Created Admin ${email}`);
+  }
+} finally {
+  await closeDB();
 }
-await closeDB();

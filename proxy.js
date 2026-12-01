@@ -6,7 +6,7 @@ const COOKIE_NAME = process.env.COOKIE_NAME || "pt_token";
 export function proxy(request) {
   const { pathname } = request.nextUrl;
   if (!LOGIN_ENABLED) {
-    return pathname === "/login"
+    return pathname === "/login" || pathname === "/change-password"
       ? NextResponse.redirect(new URL("/dashboard", request.url))
       : NextResponse.next();
   }

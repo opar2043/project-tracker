@@ -1,44 +1,50 @@
 "use client";
 
-import Link from "next/link";
-import NewProjectButton from "@/components/NewProjectButton";
-import ProjectCard from "@/components/ProjectCard";
-import PageHeader from "@/components/shared/PageHeader";
+import { useSearchParams } from "next/navigation";
+import { useState } from "react";
+import { LuPlus } from "react-icons/lu";
+import { toast } from "sonner";
+import { useAuth } from "@/components/AuthProvider";
+import ActivityChart from "@/components/dashboard/ActivityChart";
+import RecentIssues from "@/components/dashboard/RecentIssues";
+import RightRail from "@/components/dashboard/RightRail";
+import StatsStrip from "@/components/dashboard/StatsStrip";
+import IssueDialog from "@/components/IssueDialog";
+import FilterChips from "@/components/shared/FilterChips";
+import { Button } from "@/components/ui/button";
 import StatCard from "@/components/shared/StatCard";
-import { CardGridSkeleton, EmptyState, ErrorState, ListSkeleton } from "@/components/shared/states";
-import TaskList from "@/components/TaskList";
-import { LOGIN_ENABLED } from "@/lib/config";
+import { CardGridSkeleton, ErrorState, ListSkeleton } from "@/components/shared/states";
 import { useFetch } from "@/lib/useFetch";
 
-// Step 5 rebuilds this page with charts and the right rail.
 export default function DashboardPage() {
-    const { data, error, loading, reload } = useFetch("/dashboard", { withDate: true });
+    const params = useSearchParams();
+    const { user, isAdmin } = useAuth();
+    const path = user ? `/dashboard/${isAdmin ? "admin" : "me"}${params.size ? `?${params}` : ""}` : null;
+    const { data, error, loading, reload } = useFetch(path);
+    const [chosen, setChosen] = useState(null);
+    const [logging, setLogging] = useState(false);
+    // Fall back when the chosen project is filtered out.
+    const target = data?.loggable.some((p) => p.id === chosen) ? chosen : data?.loggable[0]?.id || "";
+
     return (
         <>
-            <PageHeader title="Dashboard"><NewProjectButton /></PageHeader>
-            {loading && <div className="space-y-6"><CardGridSkeleton /><ListSkeleton /></div>}
+            <h1 className="sr-only">Dashboard</h1>
+            <FilterChips projects={data?.loggable} />
             {error && <ErrorState message={error} onRetry={reload} />}
+            {(loading || !user) && !error && <div className="space-y-6"><CardGridSkeleton /><ListSkeleton rows={6} /></div>}
+            {data && data.loggable.length > 0 && <Button size="lg" className="mb-5 w-full xl:hidden" onClick={() => setLogging(true)}><LuPlus aria-hidden />New Issue Log</Button>}
             {data && (
-                <div className="space-y-8">
-                    <div className="grid grid-cols-2 gap-4 md:gap-5 xl:grid-cols-4">
-                        <StatCard label="Active projects" value={data.stats.activeProjects} note={`${data.stats.projects} total`} href="/projects?status=active" />
-                        <StatCard label="Open tasks" value={data.stats.openTasks} note={`${data.stats.doneTasks} done`} />
-                        <StatCard label="Due today" value={data.stats.dueToday} note="Not yet done" href="/today" />
-                        <StatCard label="Overdue" value={data.stats.overdue} note="Past their due date" alert={data.stats.overdue > 0} href="/today" />
-                    </div>
-                    <section>
-                        <h2 className="mb-4 text-lg font-semibold text-foreground">{LOGIN_ENABLED ? "My next tasks" : "Next tasks"}</h2>
-                        {data.myTasks.length ? <TaskList tasks={data.myTasks} onChanged={reload} /> : <EmptyState title={LOGIN_ENABLED ? "Nothing assigned to you" : "No open tasks"}>{LOGIN_ENABLED ? "Open tasks assigned to you appear here." : "Open tasks appear here."}</EmptyState>}
-                    </section>
-                    <section>
-                        <div className="mb-4 flex items-center justify-between">
-                            <h2 className="text-lg font-semibold text-foreground">Recent projects</h2>
-                            <Link href="/projects" className="text-sm font-medium text-info-text hover:underline">View all</Link>
+                <div className="grid items-start gap-6 xl:grid-cols-3">
+                    <div className="min-w-0 space-y-6 xl:col-span-2">
+                        <div className="grid gap-5 sm:grid-cols-3">
+                            {data.kpis.map((k) => <StatCard key={k.label} label={k.label} value={k.value} series={k.series} href={k.href} />)}
                         </div>
-                        {data.recentProjects.length
-                            ? <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">{data.recentProjects.map((p) => <ProjectCard key={p.id} project={p} />)}</div>
-                            : <EmptyState title="No projects yet">Use “New project” to create your first one.</EmptyState>}
-                    </section>
+                        <ActivityChart chart={data.chart} />
+                        <RecentIssues recent={data.recent} today={data.today} />
+                        <StatsStrip stats={data.stats} />
+                    </div>
+                    <RightRail data={data} target={target} onTarget={setChosen} onLog={() => setLogging(true)} />
+                    <IssueDialog open={logging} onOpenChange={setLogging} projects={data.loggable} projectId={target} onSaved={(issue) => { toast.success(`${issue.issueId} logged.`); reload(); }} />
                 </div>
             )}
         </>

@@ -1,11 +1,12 @@
 # Project Tracker
 
 Track projects, tasks and due dates with a small team. One Next.js 16 app: pages
-and API together, with MongoDB for storage.
+and API together, with MongoDB (Mongoose) for storage.
 
 - `app/`: pages, plus the API under `app/api/`
 - `components/`, `lib/`: UI and browser code
-- `lib/server/`: database, sessions and API logic (never import this from the UI)
+- `lib/domain.js`: statuses, roles and limits shared by the UI and API
+- `lib/server/`: models, sessions and API logic (never import this from the UI)
 - `scripts/seed.mjs`: creates the first account
 
 ## Setup
@@ -20,20 +21,38 @@ and API together, with MongoDB for storage.
 ## Login
 
 Login is off by default: **anyone who can open the app can view, change and
-delete everything.** Everyone acts as one built-in superadmin, created on first
+delete everything.** Everyone acts as one built-in Admin, created on first
 use, so step 3 can be skipped. To turn login on, set
 `NEXT_PUBLIC_LOGIN_ENABLED=true` and a `JWT_SECRET`, then restart or rebuild.
 People added while login was off need a password set on the Users page first.
 
+## Upgrading existing data
+
+1. `npm run migrate -- --dry-run` shows what would change and writes nothing.
+2. `npm run migrate` saves a backup in `backups/`, then gives projects their codes,
+   copies tasks into issues and renames the old member role. The `tasks`
+   collection is kept. Running it again is safe.
+
 ## Roles (login on)
 
-| | Admin | Superadmin |
-| --- | --- | --- |
-| Create projects | Yes | Yes |
-| See projects | Owned or joined | All |
-| Edit or delete projects | Owned | All |
-| Manage tasks | In visible projects | All |
-| Manage users | No | Yes |
+| | Member | Project Manager or owner | Admin |
+| --- | --- | --- | --- |
+| See a project | If a member | Theirs | All |
+| Log and edit issues | Yes | Yes | Yes |
+| Edit or archive a project, manage members | No | Yes | Yes |
+| Delete an issue (hidden, never erased) | No | No | With a reason |
+| Users, audit log | No | No | Yes |
+
+Anyone can create a project and becomes its owner. The database stores Admin as
+`superadmin`. New accounts must change their password on first login; five wrong
+passwords lock an account for 15 minutes. Statuses, severities, categories, file
+types and these limits are in `lib/domain.js`.
+
+## Uploads
+
+Files go to `UPLOAD_DIR` (default `storage/`), never the public folder, and are
+served only to people who can see the issue. Use a host with a persistent disk:
+serverless hosts lose these files.
 
 ## Deploy
 

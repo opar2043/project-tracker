@@ -1,4 +1,3 @@
-import { percent } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export function ProgressBar({ value, label = "Progress", className, trackClassName, barClassName }) {
@@ -9,15 +8,14 @@ export function ProgressBar({ value, label = "Progress", className, trackClassNa
     );
 }
 
-export function TaskProgress({ done, total }) {
-    const value = percent(done, total);
+export function IssueProgress({ project }) {
     return (
         <div>
             <div className="mb-1.5 flex justify-between text-xs text-muted-foreground">
-                <span>{total ? `${done} of ${total} tasks done` : "No tasks yet"}</span>
-                <span className="tabular-nums">{value}%</span>
+                <span>{project.issueCount ? `${project.doneCount} of ${project.issueCount} issues done` : "No issues yet"}</span>
+                <span className="tabular-nums">{project.progress}%</span>
             </div>
-            <ProgressBar value={value} />
+            <ProgressBar value={project.progress} />
         </div>
     );
 }

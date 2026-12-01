@@ -2,7 +2,7 @@ import { cn } from "@/lib/utils";
 
 const initials = (name = "") => name.trim().split(/\s+/).map((w) => Array.from(w)[0]).filter(Boolean).filter((_, i, all) => i === 0 || i === all.length - 1).join("").toUpperCase() || "?";
 
-const sizes = { sm: "size-7 text-[11px]", md: "size-9 text-xs", lg: "size-14 text-lg" };
+const sizes = { sm: "size-7 text-[11px]", md: "size-9 text-xs", lg: "size-14 text-lg", xl: "size-20 text-2xl" };
 
 export function UserAvatar({ name, size = "md", className }) {
     return <span aria-hidden className={cn("flex shrink-0 items-center justify-center rounded-full bg-info/15 font-medium text-info-text select-none dark:bg-info/25", sizes[size], className)}>{initials(name)}</span>;

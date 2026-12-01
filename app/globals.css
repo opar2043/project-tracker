@@ -37,6 +37,7 @@
   --color-info: var(--chart-line);
   --color-info-text: var(--info-text);
   --color-chart-line: var(--chart-line);
+  --color-chart-second: var(--chart-second);
   --color-featured-from: var(--featured-from);
   --color-featured-to: var(--featured-to);
   --color-profile-from: var(--profile-from);
@@ -64,6 +65,8 @@
   --input-bg: #f3f4f6;
   --ring: #5b67e8;
   --chart-line: #5b67e8;
+  --chart-second: #0e9f8e;
+  --tooltip: #161a3d;
   --danger: #ef4444;
   --danger-text: #b91c1c;
   --danger-solid: #dc2626;
@@ -93,6 +96,8 @@
   --input-bg: #1f2339;
   --ring: #8b95f5;
   --chart-line: #7c86f0;
+  --chart-second: #1ba898;
+  --tooltip: #3a429a;
   --danger: #f87171;
   --danger-text: #fca5a5;
   --danger-solid: #dc2626;

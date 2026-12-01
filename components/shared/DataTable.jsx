@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 // columns: [{ key, header, cell?: (row) => node, className?, srHeader? }]
 export default function DataTable({ columns, rows, rowKey = (row) => row.id, label, maxHeight }) {
     return (
-        <div className="overflow-auto rounded-xl border border-border bg-surface" style={maxHeight ? { maxHeight } : undefined}>
+        <div className="relative overflow-auto rounded-xl border border-border bg-surface" style={maxHeight ? { maxHeight } : undefined}>
             <table className="w-full text-left text-sm" aria-label={label}>
                 <thead className="sticky top-0 z-10 bg-surface text-xs text-muted-foreground">
                     <tr className="border-b border-border">

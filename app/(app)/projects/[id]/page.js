@@ -1,36 +1,48 @@
 "use client";
 
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { LuArrowLeft, LuCalendar, LuPencil, LuPlus, LuTrash2 } from "react-icons/lu";
+import { LuArchive, LuArchiveRestore, LuArrowLeft, LuCalendar, LuPencil, LuPlus } from "react-icons/lu";
 import { toast } from "sonner";
-import PageHeader from "@/components/shared/PageHeader";
+import { useAuth } from "@/components/AuthProvider";
 import ConfirmDialog from "@/components/ConfirmDialog";
+import Field from "@/components/Field";
+import FormDialog from "@/components/FormDialog";
+import IssueDialog from "@/components/IssueDialog";
 import ProjectDialog from "@/components/ProjectDialog";
+import { AvatarStack } from "@/components/shared/Avatars";
+import HealthDot from "@/components/shared/HealthDot";
+import PageHeader from "@/components/shared/PageHeader";
+import { IssueProgress } from "@/components/shared/ProgressBar";
 import { EmptyState, ErrorState, ListSkeleton } from "@/components/shared/states";
-import { TaskProgress } from "@/components/shared/ProgressBar";
-import TaskDialog from "@/components/TaskDialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import api from "@/lib/api";
-import { errorMessage, formatDate, PRIORITY, PROJECT_STATUS, TASK_STATUS, today } from "@/lib/format";
+import { ISSUE_STATUS, PROJECT_STATUS, SEVERITY } from "@/lib/domain";
+import { errorMessage, formatDate } from "@/lib/format";
 import { useFetch } from "@/lib/useFetch";
+import { cn } from "@/lib/utils";
 
-function TaskCard({ task, onOpen, onStatus, busy }) {
-    const overdue = task.status !== "done" && task.dueDate && task.dueDate < today();
+const COLUMNS = [
+    { label: "Open", statuses: ["open", "reopened"] },
+    { label: "In Progress", statuses: ["in_progress"] },
+    { label: "Resolved", statuses: ["resolved", "closed"] },
+];
+
+function IssueCard({ issue, onOpen, onStatus, busy, readOnly }) {
     return (
-        <li className="rounded-lg border border-border bg-surface p-3">
-            <button type="button" onClick={onOpen} className="block w-full rounded text-left text-sm font-medium break-words text-foreground hover:text-info-text ">{task.title}</button>
-            {task.description && <p className="mt-1 line-clamp-2 text-xs break-words text-muted-foreground">{task.description}</p>}
-            <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                <Badge tone={PRIORITY[task.priority].tone}>{PRIORITY[task.priority].label}</Badge>
-                {task.dueDate && <span className={`flex items-center gap-1 ${overdue ? "font-medium text-danger-text" : ""}`}><LuCalendar />{formatDate(task.dueDate)}</span>}
-                {task.assignee && <span className="truncate">{task.assignee.name}</span>}
+        <li className="rounded-lg border border-border bg-surface p-4">
+            <p className="mb-1 flex items-center justify-between gap-2 text-xs text-muted-foreground">{issue.issueId}<Badge tone={SEVERITY[issue.severity].tone}>{SEVERITY[issue.severity].label}</Badge></p>
+            <button type="button" onClick={onOpen} className="block w-full rounded text-left text-sm font-medium break-words text-foreground hover:text-info-text">{issue.title}</button>
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+                {issue.dueDate ? <span className={cn("flex items-center gap-1.5", issue.overdue && "font-medium text-danger-text")}><LuCalendar aria-hidden />{formatDate(issue.dueDate)}</span> : <span />}
+                <AvatarStack people={issue.assignees} max={3} />
             </div>
-            <Select aria-label={`Status of "${task.title}"`} className="mt-3 h-8 md:text-xs" value={task.status} disabled={busy} onChange={(e) => onStatus(e.target.value)}>
-                {Object.entries(TASK_STATUS).map(([key, s]) => <option key={key} value={key}>{s.label}</option>)}
+            <Select aria-label={`Status of "${issue.title}"`} className="mt-3 h-8 md:text-xs" value={issue.status} disabled={busy || readOnly} onChange={(e) => onStatus(e.target.value)}>
+                {[issue.status, ...ISSUE_STATUS[issue.status].next].map((key) => <option key={key} value={key}>{ISSUE_STATUS[key].label}</option>)}
             </Select>
         </li>
     );
@@ -39,96 +51,113 @@ function TaskCard({ task, onOpen, onStatus, busy }) {
 export default function ProjectPage() {
     const { id } = useParams();
     const router = useRouter();
+    const linked = useSearchParams().get("issue");
+    const { isAdmin } = useAuth();
     const { data, error, status, loading, reload } = useFetch(`/projects/${id}`);
+    const issues = useFetch(`/issues?projectId=${id}&limit=100`);
+    const linkedIssue = useFetch(linked ? `/issues/${linked}` : null);
     const [editing, setEditing] = useState(false);
-    const [deleting, setDeleting] = useState(false);
-    const [taskDialog, setTaskDialog] = useState({ open: false, task: null });
-    const [taskDelete, setTaskDelete] = useState({ open: false, task: null });
-    const [busyTask, setBusyTask] = useState(null);
+    const [archiving, setArchiving] = useState(false);
+    const [dialog, setDialog] = useState({ open: false, issue: null });
+    const [removal, setRemoval] = useState({ open: false, issue: null });
+    const [busyId, setBusyId] = useState(null);
 
-    async function changeStatus(task, value) {
-        setBusyTask(task.id);
+    const project = data?.project;
+    const readOnly = Boolean(project?.archivedAt);
+    // A link such as ?issue=… opens that issue straight away.
+    const shownDialog = linked && linkedIssue.data && !dialog.open ? { open: true, issue: linkedIssue.data.issue } : dialog;
+    const closeLinked = () => linked && router.replace(`/projects/${id}`);
+    const refresh = () => { reload(); issues.reload(); };
+
+    async function changeStatus(issue, value) {
+        setBusyId(issue.id);
         try {
-            await api.patch(`/tasks/${task.id}`, { status: value });
-            reload();
+            await api.patch(`/issues/${issue.id}`, { status: value });
+            refresh();
         } catch (err) {
             toast.error(errorMessage(err));
         } finally {
-            setBusyTask(null);
+            setBusyId(null);
         }
     }
 
-    const project = data?.project;
     return (
         <>
-            <Link href="/projects" className="mb-4 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"><LuArrowLeft />All projects</Link>
+            <Link href="/projects" className="mb-4 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"><LuArrowLeft aria-hidden />All projects</Link>
             {loading && <ListSkeleton />}
-            {project && <PageHeader title={project.name} />}
             {error && (status === 404 || status === 400
-                ? <EmptyState title="Project not found">It may have been deleted, or you are not a member.</EmptyState>
+                ? <EmptyState title="Project not found">It may not exist, or you are not a member.</EmptyState>
                 : <ErrorState message={error} onRetry={reload} />)}
             {project && (
                 <>
-                    <section className="rounded-xl border border-border bg-surface p-5">
-                        <div className="flex flex-wrap items-start justify-between gap-3">
-                            <div className="min-w-0 space-y-2">
-                                <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
-                                    <Badge tone={PROJECT_STATUS[project.status].tone}>{PROJECT_STATUS[project.status].label}</Badge>
-                                    {project.dueDate && <span className="flex items-center gap-1.5"><LuCalendar />Due {formatDate(project.dueDate)}</span>}
-                                </div>
-                                {project.description && <p className="max-w-prose text-sm break-words whitespace-pre-wrap text-foreground">{project.description}</p>}
-                                <p className="text-sm text-muted-foreground">Owner: {project.owner?.name || "Unknown"}{project.members.length > 0 && ` · Members: ${project.members.map((m) => m.name).join(", ")}`}</p>
-                            </div>
-                            {project.canManage && (
-                                <div className="flex gap-2">
-                                    <Button variant="outline" size="sm" onClick={() => setEditing(true)}><LuPencil />Edit</Button>
-                                    <Button variant="outline" size="sm" className="text-danger-text" onClick={() => setDeleting(true)}><LuTrash2 />Delete</Button>
-                                </div>
-                            )}
+                    <PageHeader title={project.name} description={[project.code, project.client, project.department].filter(Boolean).join(" · ")}>
+                        {project.canManage && !readOnly && <Button variant="outline" onClick={() => setEditing(true)}><LuPencil aria-hidden />Edit</Button>}
+                        {project.canManage && <Button variant="outline" onClick={() => setArchiving(true)}>{readOnly ? <LuArchiveRestore aria-hidden /> : <LuArchive aria-hidden />}{readOnly ? "Restore" : "Archive"}</Button>}
+                    </PageHeader>
+                    {readOnly && <p className="mb-5 rounded-xl border border-border bg-surface px-5 py-3 text-sm text-muted-foreground">This project is archived and read-only.</p>}
+                    <section aria-label="Summary" className="rounded-xl border border-border bg-surface p-5">
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
+                            <Badge tone={PROJECT_STATUS[project.status].tone}>{PROJECT_STATUS[project.status].label}</Badge>
+                            <HealthDot health={project.health} label={project.delayed ? "Delayed" : undefined} />
+                            {(project.startDate || project.dueDate) && <span className="flex items-center gap-1.5"><LuCalendar aria-hidden />{formatDate(project.startDate) || "No start"} – {formatDate(project.dueDate) || "No end"}</span>}
                         </div>
-                        <div className="mt-4"><TaskProgress done={project.doneCount} total={project.taskCount} /></div>
+                        {project.description && <p className="mt-3 max-w-prose text-sm break-words whitespace-pre-wrap text-foreground">{project.description}</p>}
+                        <p className="mt-3 text-sm text-muted-foreground">Owner: {project.owner?.name || "Unknown"}{project.members.length > 0 && ` · Members: ${project.members.map((m) => (m.role === "pm" ? `${m.name} (PM)` : m.name)).join(", ")}`}</p>
+                        <div className="mt-4"><IssueProgress project={project} /></div>
                     </section>
 
-                    <div className="mt-6 mb-3 flex items-center justify-between">
-                        <h2 className="text-lg font-semibold text-foreground">Tasks</h2>
-                        <Button size="sm" onClick={() => setTaskDialog({ open: true, task: null })}><LuPlus />Add task</Button>
+                    <div className="mt-8 mb-4 flex items-center justify-between">
+                        <h2 className="text-lg font-semibold text-foreground">Issues</h2>
+                        {!readOnly && <Button onClick={() => setDialog({ open: true, issue: null })}><LuPlus aria-hidden />New issue</Button>}
                     </div>
-                    <div className="grid items-start gap-4 md:grid-cols-3">
-                        {Object.entries(TASK_STATUS).map(([key, column]) => {
-                            const tasks = data.tasks.filter((t) => t.status === key);
-                            return (
-                                <section key={key} aria-label={column.label} className="rounded-xl bg-muted p-3">
-                                    <h3 className="mb-3 flex justify-between px-1 text-sm font-medium text-foreground">{column.label}<span className="text-muted-foreground tabular-nums">{tasks.length}</span></h3>
-                                    {tasks.length
-                                        ? <ul className="space-y-2">{tasks.map((task) => <TaskCard key={task.id} task={task} busy={busyTask === task.id} onOpen={() => setTaskDialog({ open: true, task })} onStatus={(value) => changeStatus(task, value)} />)}</ul>
-                                        : <p className="py-4 text-center text-xs text-muted-foreground">No tasks</p>}
-                                </section>
-                            );
-                        })}
-                    </div>
+                    {issues.error && <ErrorState message={issues.error} onRetry={issues.reload} />}
+                    {issues.data && (
+                        <div className="grid items-start gap-5 md:grid-cols-3">
+                            {COLUMNS.map((column) => {
+                                const list = issues.data.issues.filter((i) => column.statuses.includes(i.status));
+                                return (
+                                    <section key={column.label} aria-label={column.label} className="rounded-xl border border-border p-3">
+                                        <h3 className="mb-3 flex justify-between px-1 text-sm font-medium text-foreground">{column.label}<span className="text-muted-foreground tabular-nums">{list.length}</span></h3>
+                                        {list.length
+                                            ? <ul className="space-y-3">{list.map((issue) => <IssueCard key={issue.id} issue={issue} readOnly={readOnly} busy={busyId === issue.id} onOpen={() => setDialog({ open: true, issue })} onStatus={(value) => changeStatus(issue, value)} />)}</ul>
+                                            : <p className="py-4 text-center text-xs text-muted-foreground">No issues</p>}
+                                    </section>
+                                );
+                            })}
+                        </div>
+                    )}
+                    {issues.data?.total > 100 && <p className="mt-4 text-sm text-muted-foreground">Showing the latest 100 of {issues.data.total}. <Link className="text-info-text underline" href={`/issues?projectId=${id}`}>See all</Link></p>}
 
-                    <ProjectDialog open={editing} onOpenChange={setEditing} project={project} onSaved={() => { toast.success("Project updated."); reload(); }} />
-                    <TaskDialog
-                        open={taskDialog.open}
-                        onOpenChange={(open) => setTaskDialog((d) => ({ ...d, open }))}
-                        project={project}
-                        task={taskDialog.task}
-                        onSaved={() => { toast.success(taskDialog.task ? "Task updated." : "Task added."); reload(); }}
-                        onDelete={(task) => { setTaskDialog((d) => ({ ...d, open: false })); setTaskDelete({ open: true, task }); }}
+                    <ProjectDialog open={editing} onOpenChange={setEditing} project={project} onSaved={() => { toast.success("Project updated."); refresh(); }} />
+                    <IssueDialog
+                        key={shownDialog.issue?.id || "new"}
+                        open={shownDialog.open}
+                        onOpenChange={(open) => { setDialog((d) => ({ ...d, open })); if (!open) closeLinked(); }}
+                        projects={[{ id: project.id, code: project.code, name: project.name, people: [project.owner, ...project.members].filter(Boolean) }]}
+                        projectId={project.id}
+                        issue={shownDialog.issue}
+                        onSaved={(saved) => { toast.success(shownDialog.issue ? "Issue updated." : `${saved.issueId} logged.`); refresh(); }}
+                        onDelete={isAdmin ? (issue) => { setDialog((d) => ({ ...d, open: false })); closeLinked(); setRemoval({ open: true, issue }); } : undefined}
                     />
+                    <FormDialog
+                        open={removal.open}
+                        onOpenChange={(open) => setRemoval((r) => ({ ...r, open }))}
+                        title={`Delete ${removal.issue?.issueId || "issue"}?`}
+                        description="It will be hidden everywhere. The record and its history are kept."
+                        submitLabel="Delete issue"
+                        initial={{ reason: "" }}
+                        onSubmit={async ({ reason }) => { await api.delete(`/issues/${removal.issue.id}`, { data: { reason } }); toast.success("Issue deleted."); refresh(); }}
+                    >
+                        {({ values, set }) => <Field id="delete-reason" label="Reason"><Textarea id="delete-reason" required maxLength={500} value={values.reason} onChange={set("reason")} /></Field>}
+                    </FormDialog>
                     <ConfirmDialog
-                        open={taskDelete.open}
-                        onOpenChange={(open) => setTaskDelete((d) => ({ ...d, open }))}
-                        title="Delete this task?"
-                        description={`“${taskDelete.task?.title}” will be permanently deleted.`}
-                        onConfirm={async () => { await api.delete(`/tasks/${taskDelete.task.id}`); toast.success("Task deleted."); reload(); }}
-                    />
-                    <ConfirmDialog
-                        open={deleting}
-                        onOpenChange={setDeleting}
-                        title="Delete this project?"
-                        description={`“${project.name}” and all of its tasks will be permanently deleted.`}
-                        onConfirm={async () => { await api.delete(`/projects/${project.id}`); toast.success("Project deleted."); router.replace("/projects"); }}
+                        open={archiving}
+                        onOpenChange={setArchiving}
+                        title={readOnly ? "Restore this project?" : "Archive this project?"}
+                        description={readOnly ? "It becomes editable again." : "It becomes read-only and leaves the main lists. Nothing is deleted."}
+                        confirmLabel={readOnly ? "Restore" : "Archive"}
+                        confirmVariant="default"
+                        onConfirm={async () => { await api.post(`/projects/${project.id}/archive`, { archived: !readOnly }); toast.success(readOnly ? "Project restored." : "Project archived."); refresh(); }}
                     />
                 </>
             )}

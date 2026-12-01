@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
 import { LOGIN_ENABLED } from "@/lib/config";
+import { USER_ROLES } from "@/lib/domain";
 import { toggleTheme } from "@/lib/theme";
 import { useTheme } from "@/lib/useTheme";
 
@@ -76,7 +77,7 @@ function UserMenu() {
                     <DropdownMenuLabel className="space-y-1 px-2.5 py-2">
                         <span className="block truncate text-sm text-foreground">{user.name}</span>
                         <span className="block truncate font-normal">{user.email}</span>
-                        <Badge tone="info" className="capitalize">{user.role}</Badge>
+                        <Badge tone="info">{USER_ROLES[user.role]}</Badge>
                     </DropdownMenuLabel>
                 </DropdownMenuGroup>
                 <DropdownMenuSeparator />

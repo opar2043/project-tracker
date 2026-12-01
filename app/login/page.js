@@ -21,8 +21,8 @@ export default function LoginPage() {
         setBusy(true);
         setError("");
         try {
-            await api.post("/auth/login", { email, password });
-            router.replace("/dashboard");
+            const { data } = await api.post("/auth/login", { email, password });
+            router.replace(data.user.mustChangePassword ? "/change-password" : "/dashboard");
         } catch (err) {
             setError(errorMessage(err, "Could not reach the server. Please try again."));
             setBusy(false);

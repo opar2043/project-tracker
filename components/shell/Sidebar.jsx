@@ -16,15 +16,17 @@ const row = "flex min-h-11 items-center gap-3 rounded-lg px-3 text-[15px] transi
 const idle = "text-muted-foreground hover:bg-accent hover:text-foreground";
 const selected = "bg-primary text-primary-foreground";
 
-// Keeps the count fresh after any change made in this tab.
-function useDueCount() {
-    const { data, reload } = useFetch("/dashboard", { withDate: true });
+// Keeps the badges fresh after any change made in this tab.
+function useNavCounts() {
+    const { data, reload } = useFetch("/nav-counts");
     useEffect(() => {
         window.addEventListener("pt:changed", reload);
         return () => window.removeEventListener("pt:changed", reload);
     }, [reload]);
-    return data ? data.stats.dueToday + data.stats.overdue : 0;
+    return data || {};
 }
+
+const BADGE_LABEL = { myOpen: "open", dueNow: "due or overdue" };
 
 function NavGroup({ item, active, onNavigate }) {
     const pathname = usePathname();
@@ -56,11 +58,10 @@ function NavGroup({ item, active, onNavigate }) {
 
 export default function Sidebar({ onNavigate }) {
     const pathname = usePathname();
-    const { user, logout } = useAuth();
-    const due = useDueCount();
+    const { isAdmin, logout } = useAuth();
+    const counts = useNavCounts();
     const [menuOpen, setMenuOpen] = useState(true);
     const menuId = useId();
-    const isAdmin = user?.role === "superadmin";
     const allowed = (item) => !item.adminOnly || isAdmin;
 
     return (
@@ -83,7 +84,7 @@ export default function Sidebar({ onNavigate }) {
                                 <Link href={item.href} onClick={onNavigate} aria-current={active ? "page" : undefined} className={cn(row, active ? selected : idle)}>
                                     <Icon className="size-5 shrink-0" aria-hidden />
                                     <span className="flex-1">{item.label}</span>
-                                    {item.badge === "due" && <CountBadge count={due} label="due or overdue" className={active ? "bg-primary-foreground text-primary" : undefined} />}
+                                    {item.badge && <CountBadge count={counts[item.badge]} label={BADGE_LABEL[item.badge]} className={active ? "bg-primary-foreground text-primary" : undefined} />}
                                 </Link>
                             </li>
                         );
