@@ -1,4 +1,4 @@
-# Project Tracker
+# Project Trackers
 
 Track projects, tasks and due dates with a small team. One Next.js 16 app: pages
 and API together, with MongoDB (Mongoose) for storage.
